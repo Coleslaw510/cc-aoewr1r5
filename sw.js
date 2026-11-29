@@ -1,5 +1,5 @@
 /* Same-origin cache only. Never fetches other hosts. */
-var CACHE = 'cc-shell-v1';
+var CACHE = 'cc-shell-v2';
 var ASSETS = ['./', './index.html', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', function(e) {
   e.waitUntil(caches.open(CACHE).then(function(c) { return c.addAll(ASSETS); }).then(function() { return self.skipWaiting(); }));
@@ -13,7 +13,9 @@ self.addEventListener('fetch', function(e) {
   var url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
   if (e.request.method !== 'GET') return;
-  e.respondWith(caches.match(e.request).then(function(hit) {
-    return hit || fetch(e.request);
-  }));
+  /* network-first so a new version shows up on the next open; the cache is the offline fallback */
+  e.respondWith(fetch(e.request).then(function(res) {
+    if (res && res.ok) { var copy = res.clone(); caches.open(CACHE).then(function(c) { c.put(e.request, copy); }); }
+    return res;
+  }).catch(function() { return caches.match(e.request); }));
 });

@@ -8,6 +8,10 @@ A personal dashboard that runs in your browser.
 2. Tap the Share button, then **Add to Home Screen**.
 3. Open the new icon. The dashboard runs full screen, like an app.
 
+## Emails
+
+Drag emails from Outlook to your desktop (they become .msg or .eml files), then drop those files on the page, or tap **Choose emails…**. Each one becomes a task or follow-up you can check before importing. Files are read in your browser only.
+
 ## Your data
 
 Anything you type is stored only in that browser, on that device. It is not saved in this repository and is not sent anywhere else. To copy your data to another device, use **Backup** on the first device and **Restore** on the second.
