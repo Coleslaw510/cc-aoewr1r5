@@ -409,6 +409,32 @@ table.pv td{padding:4px 6px;border-bottom:1px solid rgba(42,56,74,.6);vertical-a
   button,a,input,select,textarea,label{touch-action:manipulation}
 }
 
+/* save */
+.savegrp{display:inline-flex}
+.savegrp .btn:first-child{border-right:0}
+.savebtn{border-color:var(--teal);color:var(--teal);font-weight:700}
+.savebtn.dirty{background:var(--amber);border-color:var(--amber);color:#111}
+.msave{display:none}
+.save-ind{font-size:11px;color:var(--dim);cursor:pointer;white-space:nowrap;max-width:300px;overflow:hidden;text-overflow:ellipsis}
+.save-ind.ok{color:var(--green)} .save-ind.dirty,.save-ind.warn{color:var(--amber);font-weight:650}
+.srow{display:flex;justify-content:space-between;gap:12px;font-size:12px;padding:5px 0;border-bottom:1px solid var(--line)}
+.srow span{color:var(--muted)} .srow b{font-weight:600;text-align:right;overflow-wrap:anywhere}
+.srow2{margin:10px 0;font-size:12px;display:flex;gap:8px;align-items:flex-start}
+.logh{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:10px 0 4px}
+.logl{margin:0 0 0 18px;font-size:11px;color:var(--dim);line-height:1.6}
+#saveFoot .btn{font-size:12px}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cmpc{border:1px solid var(--line);background:var(--panel-2);padding:12px;display:flex;flex-direction:column;gap:6px}
+.cmpc.newer{border-color:var(--teal)}
+.cmpc .ch{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.cmpc .cl{font-size:12px;color:var(--muted)}
+.cmpc .btn{margin-top:6px;align-self:flex-start}
+@media (max-width:600px){
+  .msave{display:inline-flex;align-items:center;justify-content:center;min-height:40px;min-width:68px;border-radius:8px;font-size:14px;flex:none}
+  .cmp{grid-template-columns:1fr}
+  #saveFoot .btn{flex:1 1 100%}
+  #cmpBody .btn{min-height:44px;align-self:stretch}
+}
 /* email drop */
 .dropzone{display:flex;align-items:center;gap:10px;border:1px dashed var(--line);padding:6px 10px;margin-top:6px;font-size:12px;color:var(--muted);background:transparent}
 .dropzone b{color:var(--teal);font-weight:650;white-space:nowrap}
@@ -464,8 +490,11 @@ table.pv td{padding:4px 6px;border-bottom:1px solid rgba(42,56,74,.6);vertical-a
         <div class="sub"><b id="today-label"></b><span class="m-hide"> · Cole McClintock · G1 Budget Analyst</span></div>
       </div>
     </div>
+    <button class="btn savebtn msave" id="b-save-m" type="button">Save</button>
     <div class="tools">
       <span class="badge" id="ex-badge" hidden>Example data loaded — fictional</span>
+      <span class="save-ind" id="save-ind" role="button" tabindex="0" title="Save options" hidden></span>
+      <span class="savegrp"><button class="btn savebtn" id="b-save" title="Save (Ctrl+S)">Save</button><button class="btn savebtn" id="b-save-opt" aria-label="Save options" title="Save options">▾</button></span>
       <button class="btn primary" id="b-import">Import from Outlook</button>
       <button class="btn" id="b-report">Weekly report</button>
       <button class="btn" id="b-backup">Backup (JSON)</button>
@@ -547,6 +576,8 @@ table.pv td{padding:4px 6px;border-bottom:1px solid rgba(42,56,74,.6);vertical-a
 
 <input type="file" id="restore-file" accept=".json,application/json" hidden>
 <dialog id="formDlg" class="narrow"><div class="dh"><h3 id="formTitle"></h3><button class="ib" id="formX" aria-label="Close">✕</button></div><div class="db" id="formBody"></div><div class="df" id="formFoot"></div></dialog>
+<dialog id="saveDlg" class="narrow"><div class="dh"><h3>Save</h3><button class="ib" id="saveX" aria-label="Close">✕</button></div><div class="db" id="saveBody"></div><div class="df" id="saveFoot" style="flex-wrap:wrap"><button class="btn primary" id="b-save-now">Save now</button><button class="btn" id="b-save-pick">Save to a different file…</button><button class="btn" id="b-save-link">Link an existing data file…</button><button class="btn" id="b-save-html">Save as HTML (data inside)</button><button class="btn" id="b-save-json">Download JSON</button><button class="btn" id="b-alt" hidden>Download recovery copy</button><button class="btn danger" id="b-save-unlink" hidden>Unlink file</button></div></dialog>
+<dialog id="cmpDlg"><div class="dh"><h3>Newer copy found</h3><button class="ib" id="cmpX" aria-label="Decide later">✕</button></div><div class="db" id="cmpBody"></div></dialog>
 <dialog id="emlDlg"><div class="dh"><h3>Emails to import</h3><button class="ib" id="emlX" aria-label="Close">✕</button></div><div class="db" id="emlBody"></div><div class="df" id="emlFoot"></div></dialog>
 <div class="drop-ov" id="dropOv" hidden><div><b>Drop emails to import</b><span>.msg or .eml files · read in this browser only</span></div></div>
 <input type="file" id="email-file" multiple accept=".msg,.eml,message/rfc822,application/vnd.ms-outlook" hidden>
@@ -555,6 +586,7 @@ table.pv td{padding:4px 6px;border-bottom:1px solid rgba(42,56,74,.6);vertical-a
 <script>
 (function(){
 'use strict';
+var SRC_HTML=document.documentElement.outerHTML;   /* pristine copy of this page, used by "Save as HTML" */
 
 /* ============================================================
    Utilities: dates, ids, money
@@ -1009,7 +1041,7 @@ window.__CC_PURE={parseCSV:parseCSV,detectDelim:detectDelim,parseAnyDate:parseAn
    State + persistence
    ============================================================ */
 var KEY='commandCenter.v1',storageOK=true,state;
-function blank(){return {tasks:[],followups:[],meetings:[],budget:[],projects:[],settings:{theme:'dark',lastBackup:'',taskFilter:'open',calTab:'today',showClosedFu:false,mtab:'today'}};}
+function blank(){return {tasks:[],followups:[],meetings:[],budget:[],projects:[],settings:{theme:'dark',lastBackup:'',taskFilter:'open',calTab:'today',showClosedFu:false,mtab:'today',autosaveFile:false},meta:{rev:0,modified:'',savedAt:'',savedSig:'',savedKind:'',fileName:'',log:[]}};}
 function str(v){return v==null?'':String(v);}
 function normalize(o){
   var b=blank();
@@ -1023,18 +1055,11 @@ function normalize(o){
   b.meetings.forEach(function(m){m.title=str(m.title);m.allDay=!!m.allDay;m.location=str(m.location);});
   b.budget.forEach(function(r){r.name=str(r.name);r.plan=+r.plan||0;r.obl=+r.obl||0;r.exp=+r.exp||0;});
   b.projects.forEach(function(p){p.name=str(p.name);p.next=str(p.next);p.link=str(p.link);if(['green','amber','red','grey'].indexOf(p.status)<0)p.status='grey';});
+  var mo=(o.meta&&typeof o.meta==='object')?o.meta:{};
+  b.meta={rev:Math.max(0,Math.floor(+mo.rev||0)),modified:str(mo.modified),savedAt:str(mo.savedAt),savedSig:str(mo.savedSig),savedKind:str(mo.savedKind),fileName:str(mo.fileName),
+    log:(Array.isArray(mo.log)?mo.log:[]).filter(function(x){return x&&typeof x==='object';}).slice(-40).map(function(x){return {t:str(x.t),e:str(x.e)};})};
   if(o.settings&&typeof o.settings==='object')Object.keys(b.settings).forEach(function(k){if(o.settings[k]!==undefined)b.settings[k]=o.settings[k];});
   return b;
-}
-function load(){
-  try{localStorage.setItem('__cc_test','1');localStorage.removeItem('__cc_test');}catch(e){storageOK=false;return blank();}
-  try{var raw=localStorage.getItem(KEY);if(raw)return normalize(JSON.parse(raw));}catch(e){}
-  return blank();
-}
-function save(){
-  if(!storageOK)return;
-  try{localStorage.setItem(KEY,JSON.stringify(state));}
-  catch(e){toast('Could not save — browser storage is full or blocked. Use Backup (JSON) to keep your data.',true);}
 }
 
 /* ============================================================
@@ -1193,7 +1218,10 @@ function renderMore(){
   }
   el.setAttribute('data-built','1');
   var actions=[
-    ['b-import','Import from Outlook','primary'],
+    ['b-save','Save','primary'],
+    ['b-save-opt','Save options…',''],
+    ['b-save-html','Save as HTML (data inside)',''],
+    ['b-import','Import from Outlook',''],
     ['b-emails','Drop emails (.msg / .eml)',''],
     ['b-help','How to export from Outlook',''],
     ['b-report','Weekly report',''],
@@ -1227,12 +1255,13 @@ function render(){
   setTab(state.settings.mtab||'today',false);
   renderKPIs();renderToday();renderCal();renderTasks();renderFups();renderBudget();renderProjects();renderFoot();renderMore();
 }
-function renderFoot(){
+function renderFoot(noUI){
+  if(!noUI){updateSaveUI();return;}
   var lb=state.settings.lastBackup,box=$('#foot-left');box.textContent='';
-  if(!storageOK){box.append(h('strong',{text:'Browser storage is blocked — changes will be lost when you close this page. Use Backup (JSON).'}));return;}
+  if(!storageOK){box.append(h('strong',{text:'Browser storage is blocked — changes will be lost when you close this page. Use Save to keep them in a file.'}));return;}
   var days=lb?diffDays(lb.slice(0,10),todayStr()):null;
   var stale=!lb||days>14;
-  box.append('Saved automatically in this browser · Last backup: ');
+  box.append('Auto-saved in this browser · '+footSaveText()+' · Last backup: ');
   box.append(stale?h('strong',{text:lb?plural(days,'day')+' ago — consider a new backup':'never — click Backup (JSON)'}):h('span',{text:days===0?'today':plural(days,'day')+' ago'}));
 }
 function kpi(cls,label,value,hint,extra,tab){
@@ -1710,6 +1739,15 @@ function buildHelpTab(root){
       h('li',{text:'In Outlook, filter the Inbox by flagged items (View › Filter, or Search › Flagged / Home › Filter Email › Flagged).'}),
       h('li',{text:'Click one message, press Ctrl+A to select all, then Ctrl+C. Showing the Due Date / Flag columns in the list first (View › Add Columns) makes the due dates come across.'}),
       h('li',{text:'Paste into the box on the Tasks / flagged mail tab. The rows are tab-separated; the first row is used as column names if it looks like a header, otherwise the columns are guessed and you can correct them.'})),
+    h('h4',{text:'Saving your data'}),
+    h('ul',null,
+      h('li',{text:'Every change is auto-saved inside this browser. That copy can disappear if the browser’s data is cleared (a work policy can do this at log-off) or if you open the dashboard in another browser or profile.'}),
+      h('li',{text:'Press Save (or Ctrl+S). In Edge or Chrome the first Save asks you to pick a file, e.g. command-center-data.json in the same folder as this page. After that, Save writes to that file with no questions. If Edge asks permission after a restart, click Save and allow it.'}),
+      h('li',{text:'Turn on “Autosave file” in Save options (the ▾ next to Save) to write the file a moment after every change.'}),
+      h('li',{text:'“Save as HTML” makes a copy of this page with your data inside it; that one file is a complete backup. Opening it on a fresh browser brings the data back.'}),
+      h('li',{text:'In browsers that cannot write to a chosen file (Safari / iPhone, Firefox), Save downloads the file to your Downloads folder instead. Use Restore to load it back.'}),
+      h('li',{text:'If the browser copy and a saved file differ, a “Newer copy found” box shows both with their times. Nothing is deleted: the other copy is kept as a recovery copy in Save options.'}),
+      h('li',{text:'If you close the page with changes that are not in a saved file yet, the browser will warn you.'})),
     h('h4',{text:'Emails → tasks and follow-ups (drag and drop)'}),
     h('ol',null,
       h('li',{text:'In Outlook, drag one or more emails to your desktop (or into a folder). Each becomes a file: .msg in classic Outlook, .eml in the new Outlook. You can also use File › Save As.'}),
@@ -1810,7 +1848,8 @@ function restoreBackup(file){
     var d=o&&o.app==='command-center'&&o.data?o.data:o;
     if(!d||typeof d!=='object'||!(Array.isArray(d.tasks)||Array.isArray(d.meetings)||Array.isArray(d.budget))){toast('That does not look like a Command Center backup.',true);return;}
     if(!confirm('Replace everything currently in the dashboard with this backup?'))return;
-    var keepTheme=state.settings.theme;state=normalize(d);if(!d.settings||!d.settings.theme)state.settings.theme=keepTheme;
+    var keepTheme=state.settings.theme,mt=state.meta,asv=state.settings.autosaveFile;state=normalize(d);if(!d.settings||!d.settings.theme)state.settings.theme=keepTheme;
+    state.settings.autosaveFile=asv;state.meta.fileName=mt.fileName;state.meta.savedAt=mt.savedAt;state.meta.savedSig=mt.savedSig;state.meta.savedKind=mt.savedKind;state.meta.log=mt.log;state.meta.rev=mt.rev;logEvt('Restored a backup file');
     save();render();toast('Backup restored.');
   });
 }
@@ -2297,10 +2336,359 @@ function initEmailDrop(){
 window.__CC_EMAIL={parseMSG:parseMSG,parseEML:parseEML,guessDue:guessDue,rtfDecompress:rtfDecompress,stripSubject:stripSubject};
 
 /* ============================================================
+   Saving: browser auto-save (fast path) + real file save
+   - File System Access API (Edge / Chrome): link a data file once, later Saves write to it
+   - "Save as HTML": a copy of this page with the data baked in as an application/json data block
+   - Fallback (Safari, Firefox, blocked API): download the JSON / HTML
+   - Conflict check when the browser copy and a file copy differ; unsaved-changes warning on close
+   Everything is local. No network calls.
+   ============================================================ */
+var FSOK=!!(window.showSaveFilePicker&&window.showOpenFilePicker&&window.isSecureContext);
+var fileHandle=null,fileGranted=false,fileChecked=false,saving=false,asTimer=0,lastSig='',pendingConflict=null;
+function nowIso(){return new Date().toISOString();}
+function contentSig(s){
+  s=s||state;var t=JSON.stringify([s.tasks,s.followups,s.meetings,s.budget,s.projects]),x=5381;
+  for(var i=0;i<t.length;i++)x=((x<<5)+x+t.charCodeAt(i))|0;
+  return (x>>>0).toString(36)+'.'+t.length;
+}
+var BLANK_SIG=contentSig(blank());
+function isDirty(){return contentSig()!==(state.meta.savedSig||BLANK_SIG);}
+function logEvt(e){state.meta.log.push({t:nowIso(),e:e});if(state.meta.log.length>40)state.meta.log=state.meta.log.slice(-40);}
+function fmtWhen(iso){
+  var d=new Date(iso);if(!iso||isNaN(d.getTime()))return 'never';
+  var tm=d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+  return fmtD(d)===todayStr()?'today '+tm:fmtShort(fmtD(d))+' '+tm;
+}
+function counts(s){return plural(s.tasks.length,'task')+' · '+plural(s.followups.length,'follow-up')+' · '+plural(s.meetings.length,'meeting')+' · '+s.budget.length+' budget lines';}
+function readBaked(){
+  var el=document.getElementById('cc-baked');if(!el)return null;
+  try{var o=JSON.parse(el.textContent);var d=o&&o.data?o.data:o;if(d&&typeof d==='object')return normalize(d);}catch(e){}
+  return null;
+}
+function loadAll(){
+  var local=null,baked=readBaked();
+  try{localStorage.setItem('__cc_test','1');localStorage.removeItem('__cc_test');}
+  catch(e){storageOK=false;if(baked){baked.meta.savedSig=contentSig(baked);return baked;}return blank();}
+  try{var raw=localStorage.getItem(KEY);if(raw)local=normalize(JSON.parse(raw));}catch(e){}
+  if(baked&&!local){
+    baked.meta.savedSig=contentSig(baked);if(!baked.meta.savedKind)baked.meta.savedKind='html';
+    pendingNote='Loaded your saved data from this HTML file (nothing was stored in this browser yet).';
+    return baked;
+  }
+  if(baked&&local){
+    var bs=contentSig(baked),ls=contentSig(local);
+    if(bs===ls){if(local.meta.savedSig!==ls)local.meta.savedSig=ls;}
+    else if(bs!==local.meta.savedSig)pendingConflict={file:baked,label:'Data saved inside this HTML file',kind:'html'};
+  }
+  return local||blank();
+}
+var pendingNote='';
+function save(){
+  var sg=contentSig();
+  if(sg!==lastSig){lastSig=sg;state.meta.modified=nowIso();state.meta.rev++;}
+  if(storageOK){
+    try{localStorage.setItem(KEY,JSON.stringify(state));}
+    catch(e){toast('Could not save in the browser — storage is full or blocked. Use Save to keep your data in a file.',true);}
+  }
+  updateSaveUI();scheduleAutosave();
+}
+function savePayload(){return {app:'command-center',version:2,saved:nowIso(),data:state};}
+
+/* ---- handle storage (IndexedDB, same origin only) ---- */
+function idb(){
+  return new Promise(function(res,rej){
+    var r=indexedDB.open('commandCenter',1);
+    r.onupgradeneeded=function(){r.result.createObjectStore('kv');};
+    r.onsuccess=function(){res(r.result);};r.onerror=function(){rej(r.error);};
+  });
+}
+function idbGet(k){return idb().then(function(db){return new Promise(function(res,rej){var q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=function(){res(q.result);};q.onerror=function(){rej(q.error);};});});}
+function idbPut(k,v){return idb().then(function(db){return new Promise(function(res,rej){var t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=function(){res();};t.onerror=function(){rej(t.error);};});});}
+function idbDel(k){return idb().then(function(db){return new Promise(function(res){var t=db.transaction('kv','readwrite');t.objectStore('kv').delete(k);t.oncomplete=function(){res();};t.onerror=function(){res();};});});}
+function hasPerm(hd,ask){
+  var o={mode:'readwrite'};
+  return Promise.resolve(hd.queryPermission?hd.queryPermission(o):'prompt').then(function(q){
+    if(q==='granted')return true;
+    if(!ask||!hd.requestPermission)return false;
+    return hd.requestPermission(o).then(function(r){return r==='granted';});
+  }).catch(function(){return false;});
+}
+function setLinked(hd){
+  fileHandle=hd;fileGranted=!!hd;fileChecked=false;
+  state.meta.fileName=hd?hd.name:'';
+  if(hd)idbPut('dataHandle',hd).catch(function(){});else idbDel('dataHandle').catch(function(){});
+}
+
+/* ---- status line / buttons ---- */
+function saveStatus(){
+  var m=state.meta,dirty=isDirty(),kindWord={file:'Saved to '+(m.fileName||'file'),html:'Saved as HTML',download:'Downloaded'}[m.savedKind]||'Saved';
+  if(fileHandle&&!fileGranted)return {cls:'warn',text:'Reconnect to '+(m.fileName||'data file')+' (click)'};
+  if(dirty&&!m.savedAt)return {cls:'dirty',text:'Not saved to a file yet'};
+  if(dirty)return {cls:'dirty',text:'Unsaved changes · last saved '+fmtWhen(m.savedAt)};
+  if(!m.savedAt)return {cls:'',text:''};
+  return {cls:'ok',text:kindWord+' · '+fmtWhen(m.savedAt)};
+}
+function updateSaveUI(){
+  var s=saveStatus(),ind=$('#save-ind');
+  if(ind){ind.textContent=s.text;ind.className='save-ind '+s.cls;ind.hidden=!s.text;}
+  var dirty=isDirty()||(fileHandle&&!fileGranted);
+  ['#b-save','#b-save-m'].forEach(function(q){var b=$(q);if(b)b.classList.toggle('dirty',!!dirty);});
+  var d=$('#saveDlg');if(d&&d.open)fillSaveDlg();
+  if($('#foot-left')){renderFoot(true);renderMore();}
+}
+function footSaveText(){
+  var m=state.meta;
+  if(fileHandle)return 'Data file: '+(m.fileName||'linked')+(state.settings.autosaveFile?' (autosave on)':'')+(isDirty()?' · unsaved changes':' · '+fmtWhen(m.savedAt));
+  if(m.savedAt)return (m.savedKind==='download'?'Last downloaded copy: ':'Last saved copy: ')+fmtWhen(m.savedAt)+(isDirty()?' · unsaved changes since':'');
+  return 'No file saved yet — click Save';
+}
+
+/* ---- writing ---- */
+function triggerDownload(blob,name){
+  var a=h('a',{href:URL.createObjectURL(blob),download:name});
+  document.body.append(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1500);
+}
+function markSaved(kind,note){
+  var m=state.meta;m.savedAt=nowIso();m.savedSig=contentSig();m.savedKind=kind;logEvt(note);
+  save();
+}
+function downloadJSON(){
+  markSaved('download','Downloaded JSON');
+  triggerDownload(new Blob([JSON.stringify(savePayload(),null,2)],{type:'application/json'}),'command-center-data.json');
+  toast('Saved a copy to your Downloads folder as command-center-data.json.');
+}
+function writeFileNow(note,quiet){
+  var snapshot={savedAt:state.meta.savedAt,savedSig:state.meta.savedSig,savedKind:state.meta.savedKind,n:state.meta.log.length};
+  state.meta.savedAt=nowIso();state.meta.savedSig=contentSig();state.meta.savedKind='file';state.meta.fileName=fileHandle.name;
+  if(!quiet)logEvt(note);
+  var text=JSON.stringify(savePayload(),null,2);
+  return fileHandle.createWritable().then(function(w){return w.write(text).then(function(){return w.close();});}).then(function(){
+    save();if(!quiet)toast('Saved to '+fileHandle.name+'.');
+  }).catch(function(e){
+    state.meta.savedAt=snapshot.savedAt;state.meta.savedSig=snapshot.savedSig;state.meta.savedKind=snapshot.savedKind;
+    state.meta.log=state.meta.log.slice(0,snapshot.n);throw e;
+  });
+}
+function pickFile(){
+  return window.showSaveFilePicker({suggestedName:'command-center-data.json',types:[{description:'Command Center data (JSON)',accept:{'application/json':['.json']}}]}).then(function(hd){
+    setLinked(hd);return true;
+  });
+}
+function readFileCopy(hd){
+  return hd.getFile().then(function(f){return f.text();}).then(function(t){
+    if(!t.trim())return null;
+    var o=JSON.parse(t),d=o&&o.data?o.data:o;
+    if(!d||typeof d!=='object'||!(Array.isArray(d.tasks)||Array.isArray(d.meetings)||Array.isArray(d.budget)))return 'bad';
+    return normalize(d);
+  });
+}
+/* returns 'same' | 'conflict' | 'empty' | 'bad' */
+function checkLinkedFile(){
+  return readFileCopy(fileHandle).then(function(fs){
+    fileChecked=true;
+    if(fs===null)return 'empty';
+    if(fs==='bad')return 'bad';
+    var fsSig=contentSig(fs),cur=contentSig();
+    if(fsSig===cur){if(state.meta.savedSig!==cur){state.meta.savedSig=cur;state.meta.savedAt=state.meta.savedAt||fs.meta.savedAt;save();}return 'same';}
+    if(fsSig===state.meta.savedSig)return 'same';       /* the file is exactly what we last saved: the browser just has newer edits */
+    showConflict({file:fs,label:'Data file '+fileHandle.name,kind:'file'});
+    return 'conflict';
+  });
+}
+function doSave(forcePick){
+  if(saving)return Promise.resolve();
+  if(!FSOK){downloadJSON();return Promise.resolve();}
+  saving=true;
+  var step;
+  if(forcePick||!fileHandle){
+    step=pickFile();
+  }else if(fileGranted){step=Promise.resolve(true);}
+  else{
+    step=hasPerm(fileHandle,true).then(function(ok){
+      if(ok){fileGranted=true;return true;}
+      toast('Permission to the data file was not granted. Click Save again and choose the file.',true);
+      setLinked(null);return false;
+    });
+  }
+  return step.then(function(go){
+    if(!go)return;
+    var chk=fileChecked?Promise.resolve('same'):checkLinkedFile();
+    return chk.then(function(r){
+      if(r==='conflict')return;
+      if(r==='bad'&&!confirm('The chosen file is not a Command Center data file. Overwrite it with your data?'))return;
+      return writeFileNow('Saved to file');
+    });
+  }).catch(function(e){
+    if(e&&e.name==='AbortError')return;
+    if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'||e.name==='NotFoundError'||e.name==='InvalidStateError'||e.name==='NoModificationAllowedError')){
+      fileGranted=false;
+      toast('Could not write to the file ('+e.name+'). A copy was downloaded instead; use Save options to link the file again.',true);
+    }else toast('Save problem: '+(e&&e.message||e)+'. A copy was downloaded instead.',true);
+    downloadJSON();
+  }).then(function(){saving=false;updateSaveUI();},function(){saving=false;});
+}
+function linkExisting(){
+  if(!FSOK)return;
+  window.showOpenFilePicker({multiple:false,types:[{description:'Command Center data (JSON)',accept:{'application/json':['.json']}}]}).then(function(a){
+    setLinked(a[0]);return hasPerm(a[0],true).then(function(ok){
+      if(!ok){toast('Permission was not granted for that file.',true);setLinked(null);return;}
+      return checkLinkedFile().then(function(r){
+        if(r==='conflict')return;
+        if(r==='same'||r==='empty'){toast(r==='empty'?'Linked. The file is empty — press Save to write your data to it.':'Linked to '+fileHandle.name+'.');}
+        else toast('That file is not a Command Center data file.',true);
+        logEvt('Linked '+fileHandle.name);save();
+      });
+    });
+  }).catch(function(e){if(!e||e.name!=='AbortError')toast('Could not open that file: '+(e&&e.message||e),true);});
+}
+function unlinkFile(){
+  setLinked(null);state.settings.autosaveFile=false;logEvt('Unlinked data file');save();
+  toast('Data file unlinked. Your data is still saved in this browser.');
+}
+function scheduleAutosave(){
+  clearTimeout(asTimer);
+  if(!(state.settings.autosaveFile&&fileHandle&&fileGranted&&fileChecked&&isDirty()))return;
+  asTimer=setTimeout(function(){
+    if(!isDirty()||saving)return;
+    saving=true;
+    writeFileNow('Autosaved',true).catch(function(){fileGranted=false;toast('Autosave could not write to the file. Click Save to reconnect.',true);}).then(function(){saving=false;updateSaveUI();});
+  },1200);
+}
+function setAutosave(on){
+  state.settings.autosaveFile=!!on;save();
+  if(on){
+    if(!fileHandle){state.settings.autosaveFile=false;save();return;}
+    if(isDirty())doSave();
+  }
+}
+
+/* ---- Save as HTML ---- */
+function bakedHtml(){
+  var src=SRC_HTML.replace(/<script type="application\/json" id="cc-baked">[\s\S]*?<\/script>\n?/,'');
+  var json=JSON.stringify(savePayload()).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
+  var tag='<scr'+'ipt>',i=src.indexOf(tag);
+  if(i<0)throw new Error('could not find the script block');
+  return '<!DOCTYPE html>\n'+src.slice(0,i)+'<scr'+'ipt type="application/json" id="cc-baked">'+json+'</scr'+'ipt>\n'+src.slice(i);
+}
+function noteHtmlSaved(label){
+  /* with a linked data file, an HTML copy is an extra backup: it must not make the data file look up to date */
+  if(fileHandle){logEvt(label);save();}
+  else{var m=state.meta;m.savedAt=nowIso();m.savedSig=contentSig();m.savedKind='html';logEvt(label);save();}
+}
+function saveAsHtml(){
+  var html,name='command-center.html';
+  noteHtmlSaved('Saved an HTML copy');
+  try{html=bakedHtml();}catch(e){toast('Could not build the HTML copy: '+e.message,true);return Promise.resolve();}
+  function fallback(why){
+    triggerDownload(new Blob([html],{type:'text/html'}),'command-center-'+todayStr()+'.html');
+    toast((why||'')+'Downloaded command-center-'+todayStr()+'.html with your data inside. Open that file to get everything back.');
+  }
+  if(!FSOK){fallback('');return Promise.resolve();}
+  return window.showSaveFilePicker({suggestedName:name,types:[{description:'Web page',accept:{'text/html':['.html','.htm']}}]}).then(function(hd){
+    return hd.createWritable().then(function(w){return w.write(html).then(function(){return w.close();});}).then(function(){toast('Saved '+hd.name+' with your data inside.');});
+  }).catch(function(e){if(!e||e.name!=='AbortError')fallback('Could not write the file here. ');});
+}
+
+/* ---- conflict: browser copy vs file copy (non-destructive) ---- */
+function showConflict(c){
+  pendingConflict=null;
+  var dlg=$('#cmpDlg'),body=$('#cmpBody');body.textContent='';
+  var br=state,fl=c.file,bNewer=(br.meta.modified||'')>=(fl.meta.modified||'');
+  function card(title,s,newer,btn,which){
+    return h('div',{class:'cmpc'+(newer?' newer':'')},
+      h('div',{class:'ch'},h('b',{text:title}),newer?h('span',{class:'tag em',text:'Newer'}):null),
+      h('div',{class:'cl',text:'Last changed: '+fmtWhen(s.meta.modified)}),
+      h('div',{class:'cl',text:counts(s)}),
+      h('div',{class:'cl',text:'Version '+(s.meta.rev||0)+(s.meta.savedAt?' · last saved '+fmtWhen(s.meta.savedAt):'')}),
+      h('button',{class:'btn'+(newer?' primary':''),text:btn,onclick:function(){resolveConflict(c,which);}}));
+  }
+  body.append(h('p',{class:'note',text:'Your browser and '+c.label.toLowerCase()+' hold different data. Pick the one to keep. Nothing is deleted: the other copy is kept as a recovery copy you can download from Save options.'}),
+    h('div',{class:'cmp'},card('This browser',br,bNewer,'Keep browser copy','browser'),card(c.label,fl,!bNewer,'Use file copy','file')));
+  if(!dlg.open)dlg.showModal();
+}
+function resolveConflict(c,which){
+  var other=which==='browser'?c.file:state;
+  try{localStorage.setItem(KEY+'.alt',JSON.stringify({kept:which,stashed:nowIso(),data:other}));}catch(e){}
+  if(which==='file'){
+    var th=state.settings.theme,sav=c.file.meta.savedSig,keepFile=state.meta.fileName;
+    state=normalize(c.file);state.settings.theme=th;
+    state.meta.savedSig=contentSig(state);state.meta.savedAt=state.meta.savedAt||nowIso();
+    state.meta.fileName=keepFile||state.meta.fileName;
+    state.meta.rev=Math.max(state.meta.rev,0)+1;state.meta.modified=nowIso();
+    logEvt('Switched to the file copy');lastSig=contentSig();
+  }else{logEvt('Kept the browser copy');}
+  save();render();$('#cmpDlg').close();
+  toast(which==='file'?'Now using the file copy. Your browser copy is kept as a recovery copy.':'Keeping the browser copy. The file copy is kept as a recovery copy; press Save to write the browser copy to the file.');
+}
+function downloadAlt(){
+  var raw;try{raw=localStorage.getItem(KEY+'.alt');}catch(e){}
+  if(!raw){toast('No recovery copy to download.');return;}
+  var o=JSON.parse(raw);
+  triggerDownload(new Blob([JSON.stringify({app:'command-center',version:2,exported:nowIso(),data:o.data},null,2)],{type:'application/json'}),'command-center-recovery-'+todayStr()+'.json');
+}
+
+/* ---- Save options dialog ---- */
+function fillSaveDlg(){
+  var b=$('#saveBody');if(!b)return;
+  var s=saveStatus(),m=state.meta,alt=false;try{alt=!!localStorage.getItem(KEY+'.alt');}catch(e){}
+  b.textContent='';
+  b.append(
+    h('div',{class:'sum '+(s.cls==='ok'?'':'warn'),id:'saveSum'},s.text||'Nothing to save yet'),
+    h('div',{class:'srow'},h('span',{text:'Browser copy'}),h('b',{text:'Auto-saved on every change · last change '+fmtWhen(m.modified)})),
+    h('div',{class:'srow'},h('span',{text:'Data file'}),h('b',{id:'saveFileName',text:fileHandle?m.fileName+(fileGranted?'':' (needs permission)'):(FSOK?'not linked — press Save to choose one':'not available in this browser — Save downloads a copy')})),
+    h('div',{class:'srow'},h('span',{text:'Version'}),h('b',{text:'#'+(m.rev||0)+(m.savedAt?' · last saved '+fmtWhen(m.savedAt):'')})));
+  var auto=h('input',{type:'checkbox',id:'autoToggle',checked:!!state.settings.autosaveFile,disabled:!fileHandle,onchange:function(e){setAutosave(e.target.checked);}});
+  b.append(h('label',{class:'chk srow2'},auto,h('span',{text:'Autosave file (write to the data file a moment after each change)'+(fileHandle?'':' — link a data file first')})));
+  if(m.log.length){
+    b.append(h('div',{class:'logh',text:'Change log'}),h('ul',{class:'logl',id:'saveLog'},m.log.slice(-6).reverse().map(function(x){return h('li',{text:fmtWhen(x.t)+' — '+x.e});})));
+  }
+  var alts=$('#b-alt');if(alts)alts.hidden=!alt;
+  var hasF=$('#b-save-pick'),hasL=$('#b-save-link'),un=$('#b-save-unlink');
+  if(hasF)hasF.hidden=!FSOK;if(hasL)hasL.hidden=!FSOK;if(un)un.hidden=!fileHandle;
+}
+function openSaveDlg(){fillSaveDlg();var d=$('#saveDlg');if(!d.open)d.showModal();}
+function initSave(){
+  lastSig=contentSig();
+  var ind=$('#save-ind');
+  function indClick(){if(fileHandle&&!fileGranted)doSave();else openSaveDlg();}
+  ind.onclick=indClick;ind.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();indClick();}};
+  $('#b-save').onclick=function(){doSave();};
+  $('#b-save-m').onclick=function(){doSave();};
+  $('#b-save-opt').onclick=openSaveDlg;
+  $('#saveX').onclick=function(){$('#saveDlg').close();};
+  $('#b-save-now').onclick=function(){doSave();};
+  $('#b-save-pick').onclick=function(){doSave(true);};
+  $('#b-save-link').onclick=linkExisting;
+  $('#b-save-html').onclick=saveAsHtml;
+  $('#b-save-json').onclick=downloadJSON;
+  $('#b-save-unlink').onclick=function(){unlinkFile();fillSaveDlg();};
+  $('#b-alt').onclick=downloadAlt;
+  $('#cmpX').onclick=function(){$('#cmpDlg').close();};
+  document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&(e.key==='s'||e.key==='S')){e.preventDefault();doSave();}});
+  window.addEventListener('beforeunload',function(e){
+    if(isDirty()){e.preventDefault();e.returnValue='';return '';}
+  });
+  if(pendingNote){toast(pendingNote);pendingNote='';logEvt('Loaded data from the HTML file');save();}
+  if(pendingConflict)showConflict(pendingConflict);
+  if(FSOK){
+    idbGet('dataHandle').then(function(hd){
+      if(!hd||!hd.getFile)return;
+      fileHandle=hd;state.meta.fileName=state.meta.fileName||hd.name;updateSaveUI();
+      return hasPerm(hd,false).then(function(ok){
+        fileGranted=ok;updateSaveUI();
+        if(ok)return checkLinkedFile().then(function(){updateSaveUI();scheduleAutosave();});
+      });
+    }).catch(function(){});
+  }
+  updateSaveUI();
+}
+
+/* ============================================================
    Wire up + start
    ============================================================ */
 function init(){
-  state=load();
+  state=loadAll();
   function submitQc(){var q=$('#qc');if(quickCapture(q.value))q.value='';}
   $('#qc').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();submitQc();}});
   var qg=$('#qc-go');if(qg)qg.addEventListener('click',submitQc);
@@ -2309,6 +2697,7 @@ function init(){
   syncPh();window.addEventListener('resize',syncPh);
   document.querySelectorAll('#m-nav [data-mtab]').forEach(function(b){b.addEventListener('click',function(){setTab(b.getAttribute('data-mtab'));});});
   initEmailDrop();
+  initSave();
   $('#b-import').onclick=function(){openImport('tasks');};
   $('#b-import-banner').onclick=function(){openImport('tasks');};
   $('#b-help').onclick=function(){openImport('help');};
@@ -2318,7 +2707,7 @@ function init(){
   $('#restore-file').onchange=function(e){var f=e.target.files[0];e.target.value='';if(f)restoreBackup(f);};
   $('#b-theme').onclick=function(){state.settings.theme=state.settings.theme==='light'?'dark':'light';save();render();};
   $('#b-example').onclick=loadExample;$('#b-example-banner').onclick=loadExample;$('#b-rm-example').onclick=removeExample;
-  $('#b-clear').onclick=function(){if(confirm('Erase ALL dashboard data from this browser? (Download a backup first if you might want it back.)')){var th=state.settings.theme;state=blank();state.settings.theme=th;save();render();toast('All data erased.');}};
+  $('#b-clear').onclick=function(){if(confirm('Erase ALL dashboard data from this browser? (Download a backup first if you might want it back.)')){var th=state.settings.theme,mt=state.meta;state=blank();state.settings.theme=th;state.meta=mt;logEvt('Erased all data');save();render();toast('All data erased from this browser. A saved file is not touched.');}};
   $('#formX').onclick=function(){$('#formDlg').close();};$('#impX').onclick=function(){$('#impDlg').close();};$('#repX').onclick=function(){$('#repDlg').close();};
   $('#repClose').onclick=function(){$('#repDlg').close();};
   $('#repCopy').onclick=function(){copyText($('#repText').value).then(function(){$('#repMsg').textContent='Copied to clipboard.';},function(){$('#repMsg').textContent='Could not copy — press Ctrl+C.';$('#repText').select();});};
