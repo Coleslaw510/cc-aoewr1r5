@@ -8,6 +8,16 @@ A personal dashboard that runs in your browser.
 2. Tap the Share button, then **Add to Home Screen**.
 3. Open the new icon. The dashboard runs full screen, like an app.
 
+## Desktop file (work computer)
+
+This is a single HTML file you save on your computer and open in Edge or Chrome. It does not need the internet.
+
+1. Download **[command-center.zip](desktop/command-center.zip)**.
+2. Unzip it and move `command-center.html` to your desktop.
+3. Double-click the file to open it.
+
+If the zip will not download, open [command-center.html on GitHub](https://github.com/Coleslaw510/cc-aoewr1r5/blob/main/desktop/command-center.html) and use **Download raw file**. Do not use the live webpage's "Save as HTML" for this; that copy is the phone version.
+
 ## Emails
 
 Drag emails from Outlook to your desktop (they become .msg or .eml files), then drop those files on the page, or tap **Choose emails…**. Each one becomes a task or follow-up you can check before importing. Files are read in your browser only.
