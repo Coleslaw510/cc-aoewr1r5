@@ -4498,7 +4498,7 @@ function buildPrintSheet(scope){
   sheet.append(el('div',{class:'ps-stats'},
     el('span',null,el('b',{text:String(tc.over)}),' overdue'),
     el('span',null,el('b',{text:String(tc.today)}),' due today'),
-    el('span',null,el('b',{text:String(weekTasks.length)}),isDay?'due today':'due this week'),
+    el('span',null,el('b',{text:String(isDay?tc.open:weekTasks.length)}),isDay?'open tasks':'due this week'),
     el('span',null,el('b',{text:String(Object.keys(weekMeetings).length)}),isDay?'meetings today':'meetings this week'),
     el('span',null,el('b',{text:String(fc.open)}),' chasing'),
     el('span',null,el('b',{text:String(dashDue.length)}),' dashboards to refresh')));
