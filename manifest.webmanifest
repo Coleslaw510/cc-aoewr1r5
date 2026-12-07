@@ -1,15 +1,30 @@
 {
   "name": "Command Center",
   "short_name": "Command",
-  "description": "A personal dashboard that runs in your browser. Your data stays on this device.",
+  "description": "A personal command center for tasks, Outlook email, meetings, follow-ups and dashboards. Runs entirely in your browser.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0b1017",
-  "theme_color": "#0b1017",
+  "background_color": "#070c12",
+  "theme_color": "#070c12",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

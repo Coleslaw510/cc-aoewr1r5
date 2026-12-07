@@ -1,33 +1,35 @@
 # Command Center
 
-A personal dashboard that runs in your browser.
+A single-file dashboard for the work week: tasks, Outlook email and calendar imports, follow-ups, dashboards, and a printable brief. Everything runs in the browser — no server, no account, no network calls.
 
-## On an iPhone
+**Live app:** https://coleslaw510.github.io/cc-aoewr1r5/
 
-1. Open this page in **Safari** (Add to Home Screen is not available in Chrome on iOS).
-2. Tap the Share button, then **Add to Home Screen**.
-3. Open the new icon. The dashboard runs full screen, like an app.
+## What it does
 
-## Desktop file (work computer)
+- **Quick capture** — type `Send voucher copies to Priya friday !high` or `f: Sam - invoice packet by 12/4` and press Enter. `f:` makes a follow-up, `m:` a meeting.
+- **Outlook drag-and-drop** — drag `.msg`/`.eml` files or an exported `.ics` calendar anywhere on the page. Emails become tasks or follow-ups; calendar events become real meetings on the week grid. CSV/TSV exports are auto-detected as tasks or calendar.
+- **Clickable KPIs** — Overdue, Due today, This week, Meetings today, Chasing, Dashboards each filter the workspace.
+- **Week calendar** — drag meetings to reschedule (15-minute snap, undo toast), drag tasks onto a day to set the due date, click any block to edit. Day mode gives a clean agenda.
+- **In Progress** — compact rows with age and status, filter chips (overdue / due soon / stale / closed), inline expansion with the email recap and next action. Drop a task here to start tracking it.
+- **Dashboards** — freshness tracking with cadence-aware health and "needs refresh" filter.
+- **Printable brief** — one page, Letter: week at a glance, top priorities, chasing, dashboards, carry-over, next week heads-up and ruled notes. Print this week, next week, or today only.
+- **Download** — exports the whole app as one HTML file, with or without your data, for a work computer or a backup. There is also a zipped copy in [`desktop/command-center.zip`](desktop/command-center.zip).
 
-This is a single HTML file you save on your computer and open in Edge or Chrome. It does not need the internet.
+## Saving and privacy
 
-1. Download **[command-center.zip](desktop/command-center.zip)**.
-2. Unzip it and move `command-center.html` to your desktop.
-3. Double-click the file to open it.
+Data lives in this browser's `localStorage` and never leaves the device. Use **Download → App + my data** to carry it to another computer, or **Data backup (.json)** for a snapshot. **Save as HTML** writes a copy with the data baked in.
 
-If the zip will not download, open [command-center.html on GitHub](https://github.com/Coleslaw510/cc-aoewr1r5/blob/main/desktop/command-center.html) and use **Download raw file**. Do not use the live webpage's "Save as HTML" for this; that copy is the phone version.
+On Edge/Chrome you can also link a data file once (`Save`), after which every save writes straight to that file.
 
-## Emails
+## Install as an app
 
-Drag emails from Outlook to your desktop (they become .msg or .eml files), then drop those files on the page, or tap **Choose emails…**. Each one becomes a task or follow-up you can check before importing. Files are read in your browser only.
+- **iPhone/iPad:** open in Safari → Share → Add to Home Screen.
+- **Desktop:** open the page in Edge or Chrome → Install app (or the install icon in the address bar).
 
-## Saving
+## Keyboard
 
-Everything auto-saves in the browser. In Edge or Chrome, press **Save** once to pick a data file; later Saves write to it. **Save as HTML** makes a copy of the page with your data inside. Other browsers (Safari, iPhone) download the file instead. The public copy on GitHub Pages keeps each device's data separately, so use Save or Backup to move it.
+`/` search · `N` new task · `M` meeting · `F` follow-up · `P` print · `D` download · `T` today · `Ctrl/Cmd+Z` undo · `?` shortcuts
 
-## Your data
+## Files
 
-Anything you type is stored only in that browser, on that device. It is not saved in this repository and is not sent anywhere else. To copy your data to another device, use **Backup** on the first device and **Restore** on the second.
-
-Search engines are asked not to list this page, but the site is still public. Do not enter anything you would not want a person with the link to see.
+`index.html` is the entire app. `manifest.webmanifest`, `sw.js` and the icons make it installable and offline-capable.

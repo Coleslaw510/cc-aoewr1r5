@@ -1,5 +1,5 @@
 /* Same-origin cache only. Never fetches other hosts. */
-var CACHE = 'cc-shell-v3';
+var CACHE = 'cc-shell-v4';
 var ASSETS = ['./', './index.html', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', function(e) {
   e.waitUntil(caches.open(CACHE).then(function(c) { return c.addAll(ASSETS); }).then(function() { return self.skipWaiting(); }));
