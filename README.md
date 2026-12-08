@@ -11,9 +11,16 @@ A single-file dashboard for the work week: tasks, Outlook email and calendar imp
 - **Clickable KPIs** — Overdue, Due today, This week, Meetings today, Chasing, Dashboards each filter the workspace.
 - **Week calendar** — drag meetings to reschedule (15-minute snap, undo toast), drag tasks onto a day to set the due date, click any block to edit. Day mode gives a clean agenda.
 - **In Progress** — compact rows with age and status, filter chips (overdue / due soon / stale / closed), inline expansion with the email recap and next action. Drop a task here to start tracking it.
+- **Two jobs in one file** — turn on **Separate workspaces** in Settings and a switcher appears in the top bar. Each workspace has its own tasks, meetings, follow-ups, dashboards and role; your name stays the same. Press `W` to switch.
 - **Dashboards** — freshness tracking with cadence-aware health and "needs refresh" filter.
 - **Printable brief** — one page, Letter: week at a glance, top priorities, chasing, dashboards, carry-over, next week heads-up and ruled notes. Print this week, next week, or today only.
 - **Download** — exports the whole app as one HTML file, with or without your data, for a work computer or a backup. There is also a zipped copy in [`desktop/command-center.zip`](desktop/command-center.zip).
+
+## Two jobs, one file
+
+Settings → **Separate workspaces** is off by default. Turn it on and a workspace pill appears next to the title. Add a second workspace (for example "City job" and "Bank job"), give each its own role, and switch with the pill or `W`. Everything else — theme, hours, name — stays shared, and the printed brief uses the active workspace's role.
+
+Workspaces are stored in the same file and the same browser data, so **Download → App + my data** carries all of them.
 
 ## Saving and privacy
 
@@ -28,7 +35,7 @@ On Edge/Chrome you can also link a data file once (`Save`), after which every sa
 
 ## Keyboard
 
-`/` search · `N` new task · `M` meeting · `F` follow-up · `P` print · `D` download · `T` today · `Ctrl/Cmd+Z` undo · `?` shortcuts
+`/` search · `N` new task · `M` meeting · `F` follow-up · `P` print · `D` download · `T` theme · `W` workspace · `Ctrl/Cmd+Z` undo · `?` shortcuts
 
 ## Files
 

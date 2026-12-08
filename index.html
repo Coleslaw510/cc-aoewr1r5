@@ -210,6 +210,22 @@ svg{display:block}
 .kpi[data-tone="accent"] .k-dot{background:var(--accent)}
 .kpi[data-tone="blue"] .k-dot{background:var(--blue)}
 
+/* ---------- workspace switcher ---------- */
+.ws-slot{display:flex;align-items:center;min-width:0;margin-left:10px}
+.wsbtn{display:inline-flex;align-items:center;gap:7px;height:30px;max-width:190px;padding:0 9px;border-radius:8px;
+  border:1px solid var(--line);background:var(--panel);color:var(--text-2);font-size:12px;font-weight:600}
+.wsbtn:hover{background:var(--panel-2);border-color:var(--line-2);color:var(--text)}
+.wsbtn .wsdot{width:7px;height:7px;border-radius:50%;flex:none}
+.wsbtn .wsbadge{display:none;width:20px;height:20px;border-radius:6px;place-items:center;font-size:8.5px;font-weight:800;color:#06110f;letter-spacing:.02em}
+.wsbtn .wslbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wsbtn svg{color:var(--dim);flex:none}
+.wslist{margin-top:9px;display:flex;flex-direction:column;gap:1px}
+.wsrow{display:flex;align-items:center;gap:8px;padding:7px 6px;border-bottom:1px solid var(--line)}
+.wsrow.on{background:var(--accent-dim);border-radius:7px;border-bottom-color:transparent}
+.wsrow .wsdot{width:8px;height:8px;border-radius:50%;flex:none}
+.wsname{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wstag{font-size:8.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--accent);font-weight:750;flex:none}
+
 /* ---------- workspace ---------- */
 .workspace{
   flex:1;min-height:0;display:grid;gap:10px;padding:10px 18px 0;
@@ -701,6 +717,10 @@ table.pv tr:hover td{background:var(--hover)}
   .topactions{gap:4px}
   .topactions .btn{height:30px;padding:0 9px;font-size:11px}
   .topactions .btn .lbl{display:none}
+  .wsbtn .wslbl{display:none}
+  .wsbtn .wsdot{display:none}
+  .wsbtn .wsbadge{display:grid}
+  .wsbtn{padding:0 7px;gap:5px}
   .topactions .btn.icon{width:30px}
   .cmdbar{padding:8px 12px 0;gap:8px}
   .capture{padding:4px 4px 4px 10px}
@@ -854,6 +874,7 @@ table.pv tr:hover td{background:var(--hover)}
         <div class="brand-sub"><b id="hdr-name">Cole McClintock</b> · <span id="hdr-role">G1 Budget Analyst</span></div>
       </div>
     </div>
+    <div class="ws-slot" id="ws-slot"></div>
     <div class="glance" id="glance" aria-live="polite"></div>
     <div class="topactions">
       <button class="btn ghost" id="btn-print" title="Print the weekly brief (P)" aria-label="Print weekly brief">
@@ -1790,7 +1811,7 @@ function emailSnippet(body){return makeRecap('',body);}
 /* ==========================================================================
    Command Center 2.0 — model, persistence, derived helpers
    ========================================================================== */
-var APP_ID='command-center', APP_VERSION=5, RELEASE='2.0';
+var APP_ID='command-center', APP_VERSION=6, RELEASE='2.1';
 var STORE_KEY='commandCenter.v1';
 var storageOK=true, lastSavedAt='', saveTimer=null, pendingFileWrite=null;
 
@@ -1957,11 +1978,20 @@ function defaultSettings(){
     theme:'dark', name:'Cole McClintock', role:'G1 Budget Analyst',
     showWeekend:false, dayStart:7, dayEnd:18,
     calMode:'week', focusFilter:'all', fuFilter:'open', dashFilter:'all',
-    printScope:'week', weekAnchor:'', lastBackup:'', tab:'today'
+    printScope:'week', weekAnchor:'', lastBackup:'', tab:'today', multi:false
   };
 }
+var WS_COLORS=['#2fd4c0','#5aa9ff','#a78bfa','#f2b544','#fb7185'];
+function blankWorkspace(name){
+  var d=defaultSettings();
+  return {id:uid(),name:name||'My work',color:WS_COLORS[0],
+    profile:{name:d.name,role:d.role},
+    tasks:[],meetings:[],followups:[],projects:[],created:nowISO()};
+}
 function blankState(){
-  return {tasks:[],meetings:[],followups:[],projects:[],settings:defaultSettings(),
+  var ws=blankWorkspace();
+  return {tasks:ws.tasks,meetings:ws.meetings,followups:ws.followups,projects:ws.projects,
+    settings:defaultSettings(),workspaces:[ws],activeWs:ws.id,
     meta:{rev:0,modified:'',created:nowISO()}};
 }
 function normTask(t){
@@ -2038,13 +2068,27 @@ function normProject(p){
   x.link=str(x.link);
   return x;
 }
+function normList(v,fn){
+  return (Array.isArray(v)?v:[]).filter(function(x){return x&&typeof x==='object';}).map(fn);
+}
+function normWorkspace(w,i){
+  w=w&&typeof w==='object'?w:{};
+  var x={};
+  x.id=str(w.id)||uid();
+  x.name=str(w.name).trim()||('Workspace '+(i+1));
+  x.color=WS_COLORS[i%WS_COLORS.length];
+  var pr=w.profile&&typeof w.profile==='object'?w.profile:{};
+  x.profile={name:str(pr.name),role:str(pr.role)};
+  x.tasks=normList(w.tasks,normTask);
+  x.meetings=normList(w.meetings,normMeeting).filter(Boolean);
+  x.followups=normList(w.followups,normFollowup);
+  x.projects=normList(w.projects,normProject);
+  x.created=str(w.created)||nowISO();
+  return x;
+}
 function normalize(raw){
   var out=blankState();
   if(!raw||typeof raw!=='object')return out;
-  out.tasks=(Array.isArray(raw.tasks)?raw.tasks:[]).filter(function(x){return x&&typeof x==='object';}).map(normTask);
-  out.meetings=(Array.isArray(raw.meetings)?raw.meetings:[]).filter(function(x){return x&&typeof x==='object';}).map(normMeeting).filter(Boolean);
-  out.followups=(Array.isArray(raw.followups)?raw.followups:[]).filter(function(x){return x&&typeof x==='object';}).map(normFollowup);
-  out.projects=(Array.isArray(raw.projects)?raw.projects:[]).filter(function(x){return x&&typeof x==='object';}).map(normProject);
   var s=raw.settings&&typeof raw.settings==='object'?raw.settings:{};
   Object.keys(out.settings).forEach(function(k){if(s[k]!==undefined&&s[k]!==null)out.settings[k]=s[k];});
   out.settings.dayStart=clamp(+out.settings.dayStart||7,0,12);
@@ -2054,11 +2098,105 @@ function normalize(raw){
   out.settings.dashFilter=['all','due'].indexOf(out.settings.dashFilter)>=0?out.settings.dashFilter:'all';
   out.settings.calMode=out.settings.calMode==='day'?'day':'week';
   out.settings.theme=out.settings.theme==='light'?'light':'dark';
+  out.settings.multi=!!s.multi;
+
+  if(Array.isArray(raw.workspaces)&&raw.workspaces.length){
+    out.workspaces=raw.workspaces.filter(function(x){return x&&typeof x==='object';}).map(normWorkspace);
+    if(!out.workspaces.length)out.workspaces=[blankWorkspace()];
+  }else{
+    var only=out.workspaces[0];
+    only.tasks=normList(raw.tasks,normTask);
+    only.meetings=normList(raw.meetings,normMeeting).filter(Boolean);
+    only.followups=normList(raw.followups,normFollowup);
+    only.projects=normList(raw.projects,normProject);
+    only.profile={name:str(s.name),role:str(s.role)};
+    only.name=str(raw.workspaceName)||'My work';
+  }
+  var ids=out.workspaces.map(function(w){return w.id;});
+  out.activeWs=ids.indexOf(str(raw.activeWs))>=0?str(raw.activeWs):out.workspaces[0].id;
+  var act=out.workspaces[0];
+  out.workspaces.forEach(function(w){if(w.id===out.activeWs)act=w;});
+  out.tasks=act.tasks;out.meetings=act.meetings;out.followups=act.followups;out.projects=act.projects;
+  if(act.profile.name)out.settings.name=act.profile.name;
+  out.settings.role=act.profile.role||out.settings.role;
+
   var m=raw.meta&&typeof raw.meta==='object'?raw.meta:{};
   out.meta={rev:Math.max(0,+m.rev||0),modified:str(m.modified),created:str(m.created)||nowISO()};
   return out;
 }
 
+function activeWs(){
+  for(var i=0;i<state.workspaces.length;i++)if(state.workspaces[i].id===state.activeWs)return state.workspaces[i];
+  return state.workspaces[0];
+}
+function wsInitials(name){
+  var parts=str(name).trim().split(/\s+/).filter(Boolean);
+  var out=(parts[0]||'W').charAt(0)+(parts.length>1?parts[parts.length-1].charAt(0):'');
+  return out.toUpperCase();
+}
+function syncActiveWs(){
+  var ws=activeWs();if(!ws)return;
+  ws.tasks=state.tasks;ws.meetings=state.meetings;ws.followups=state.followups;ws.projects=state.projects;
+  ws.profile={name:str(state.settings.name),role:str(state.settings.role)};
+}
+function snapshot(){
+  syncActiveWs();
+  return {settings:state.settings,activeWs:state.activeWs,workspaces:state.workspaces,meta:state.meta};
+}
+function switchWorkspace(id){
+  if(id===state.activeWs)return;
+  syncActiveWs();
+  var ws=null;
+  state.workspaces.forEach(function(w){if(w.id===id)ws=w;});
+  if(!ws)return;
+  state.activeWs=id;
+  state.tasks=ws.tasks;state.meetings=ws.meetings;state.followups=ws.followups;state.projects=ws.projects;
+  state.settings.name=ws.profile.name||state.settings.name;
+  state.settings.role=ws.profile.role||'';
+  state.settings.focusFilter='all';state.settings.fuFilter='open';state.settings.dashFilter='all';
+  state.settings.weekAnchor='';
+  ui.search='';ui.expanded={};undoStack.length=0;
+  save(true);render();
+  toast('Switched to '+ws.name);
+}
+function addWorkspace(name,role){
+  syncActiveWs();
+  var ws=blankWorkspace(name||'New workspace');
+  ws.color=WS_COLORS[state.workspaces.length%WS_COLORS.length];
+  ws.profile={name:str(state.settings.name),role:str(role)};
+  state.workspaces.push(ws);
+  state.activeWs=ws.id;
+  state.tasks=ws.tasks;state.meetings=ws.meetings;state.followups=ws.followups;state.projects=ws.projects;
+  state.settings.name=ws.profile.name;state.settings.role=ws.profile.role;
+  state.settings.focusFilter='all';state.settings.fuFilter='open';state.settings.dashFilter='all';
+  state.settings.weekAnchor='';
+  ui.search='';ui.expanded={};undoStack.length=0;
+  save(true);render();
+  return ws;
+}
+function deleteWorkspace(id){
+  if(state.workspaces.length<2){toast('Keep at least one workspace.','warn');return false;}
+  var wasActive=id===state.activeWs;
+  var rest=state.workspaces.filter(function(w){return w.id!==id;});
+  state.workspaces=rest;
+  if(wasActive){
+    state.activeWs=rest[0].id;
+    state.tasks=rest[0].tasks;state.meetings=rest[0].meetings;state.followups=rest[0].followups;state.projects=rest[0].projects;
+    state.settings.name=rest[0].profile.name||state.settings.name;
+    state.settings.role=rest[0].profile.role||'';
+  }
+  save(true);render();
+  return true;
+}
+function saveWorkspaceFields(id,name,role){
+  var ws=null;
+  state.workspaces.forEach(function(w){if(w.id===id)ws=w;});
+  if(!ws)return;
+  ws.name=str(name).trim()||ws.name;
+  ws.profile.role=str(role);
+  if(id===state.activeWs)state.settings.role=ws.profile.role;
+  save(true);renderHeader();
+}
 var state=blankState();
 var ui={expanded:{},search:'',showDone:false,editing:null,lastImport:null};
 
@@ -2095,7 +2233,7 @@ function save(silent){
   state.meta.modified=nowISO();
   state.meta.rev=(+state.meta.rev||0)+1;
   try{
-    localStorage.setItem(STORE_KEY,JSON.stringify(state));
+    localStorage.setItem(STORE_KEY,JSON.stringify(snapshot()));
     storageOK=true;
   }catch(e){
     storageOK=false;
@@ -2264,6 +2402,18 @@ function render(scope){
 function renderHeader(){
   $('#hdr-name').textContent=state.settings.name||'';
   $('#hdr-role').textContent=state.settings.role||'';
+  var slot=$('#ws-slot');
+  if(slot){
+    clear(slot);
+    if(state.settings.multi){
+      var ws=activeWs();
+      slot.append(el('button',{class:'wsbtn',id:'btn-ws',type:'button',title:'Switch workspace',onclick:function(e){e.stopPropagation();openWorkspaceMenu(e.currentTarget);}},
+        el('span',{class:'wsdot',style:{background:ws.color}}),
+        el('span',{class:'wsbadge',style:{background:ws.color},text:wsInitials(ws.name)}),
+        el('span',{class:'wslbl',text:ws.name}),
+        svgIcon('down',12)));
+    }
+  }
   var g=$('#glance');clear(g);
   var t=todayStr(),ms=meetingsOn(t),next=nextMeeting();
   g.append(el('span',{class:'g-date',text:fmtLong(t)}));
@@ -2410,7 +2560,7 @@ function showMenu(anchor,items){
     m.append(el('button',{type:'button',class:it.danger?'danger':'',role:'menuitem',onclick:function(){
       closeMenu();
       if(it.fn)it.fn();
-    }},it.icon?svgIcon(it.icon,14):null,el('span',{text:it.text}),it.hint?el('span',{class:'k',text:it.hint}):null));
+    }},it.checked?svgIcon('check',14):(it.icon?svgIcon(it.icon,14):null),el('span',{text:it.text}),it.hint?el('span',{class:'k',text:it.hint}):null));
   });
   document.body.append(m);
   var r=(anchor&&anchor.getBoundingClientRect)?anchor.getBoundingClientRect():{left:anchor.x||0,top:anchor.y||0,bottom:(anchor.y||0)+1,right:(anchor.x||0)+1};
@@ -2484,6 +2634,7 @@ document.addEventListener('keydown',function(e){
   if(k==='p'){e.preventDefault();showPrintMenu($('#btn-print'));return;}
   if(k==='d'){e.preventDefault();showDownloadMenu($('#btn-download'));return;}
   if(k==='t'){e.preventDefault();state.settings.theme=state.settings.theme==='light'?'dark':'light';applyTheme();save(true);return;}
+  if(k==='w'&&state.settings.multi){e.preventDefault();openWorkspaceMenu($('#btn-ws')||$('#btn-settings'));return;}
   if(k==='?'){e.preventDefault();openHelp();return;}
 });
 
@@ -3659,6 +3810,38 @@ function openProjectDialog(id){
   });
 }
 
+/* ---------- workspaces ---------- */
+function openWorkspaceMenu(anchor){
+  var items=[{label:'Workspaces'}];
+  state.workspaces.forEach(function(w){
+    items.push({text:w.name,hint:w.id===state.activeWs?'current':(w.profile.role||''),checked:w.id===state.activeWs,
+      fn:function(){switchWorkspace(w.id);}});
+  });
+  items.push({sep:true});
+  items.push({text:'New workspace…',icon:'plus',fn:function(){openWorkspaceDialog(null);}});
+  items.push({text:'Manage workspaces…',icon:'layers',fn:function(){openSettings();}});
+  showMenu(anchor,items);
+}
+function openWorkspaceDialog(id){
+  var w=null;
+  state.workspaces.forEach(function(x){if(x.id===id)w=x;});
+  var name=textInput(w?w.name:'');name.placeholder='City job, Bank job, Personal…';
+  var role=textInput(w?w.profile.role:'');
+  var body=el('div');
+  body.append(el('p',{class:'note',text:'Each workspace keeps its own tasks, meetings, follow-ups and dashboards. Your name stays the same; the role is what prints on the brief.'}));
+  body.append(el('div',{style:{height:'10px'}}));
+  body.append(field('Workspace name',name));
+  body.append(field('Role for this workspace',role));
+  var saveBtn=function(){
+    var nm=name.value.trim();
+    if(!nm){toast('Give the workspace a name.','warn');name.focus();return;}
+    if(w){saveWorkspaceFields(w.id,nm,role.value);toast('Workspace updated');}
+    else{addWorkspace(nm,role.value);toast('Workspace added');}
+    closeModal();render();
+  };
+  openModal({title:w?'Edit workspace':'New workspace',body:body,foot:footerButtons({onSave:saveBtn,saveLabel:w?'Save':'Add workspace'}),focus:name});
+}
+
 /* ---------- settings ---------- */
 function openSettings(){
   var body=el('div');
@@ -3668,14 +3851,45 @@ function openSettings(){
     state.settings.theme=v;applyTheme();save(true);
   })));
   var weekend=el('input',{type:'checkbox',checked:!!state.settings.showWeekend});
-  body.append(el('div',{class:'two',style:{alignItems:'center'}},
-    el('label',{class:'switch',style:{paddingTop:'6px'}},weekend,'Show weekends in the week view'),
+  body.append(el('div',{class:'two',style:{alignItems:'center',marginBottom:'12px'}},
+    el('label',{class:'switch'},weekend,'Show weekends in the week view'),
     el('div')));
   var ds=el('select',{onchange:function(e){state.settings.dayStart=+e.target.value;if(state.settings.dayEnd<=state.settings.dayStart+4)state.settings.dayEnd=state.settings.dayStart+6;save(true);renderWeek();}});
   for(var h=5;h<=12;h++)ds.append(el('option',{value:String(h),text:(h===12?'12 PM':h+' AM'),selected:state.settings.dayStart===h}));
   var de=el('select',{onchange:function(e){state.settings.dayEnd=+e.target.value;save(true);renderWeek();}});
   for(var h2=12;h2<=24;h2++)de.append(el('option',{value:String(h2),text:(h2===12?'12 PM':h2===24?'12 AM':(h2-12)+' PM'),selected:state.settings.dayEnd===h2}));
   body.append(el('div',{class:'two'},field('Calendar starts',ds),field('Calendar ends',de)));
+  body.append(el('div',{class:'divider'}));
+  var wsField=el('div',{class:'field'});
+  var multi=el('input',{type:'checkbox',checked:!!state.settings.multi});
+  multi.addEventListener('change',function(){
+    state.settings.multi=multi.checked;
+    save(true);renderHeader();paintWs();
+    toast(multi.checked?'Workspaces on — switch from the top bar.':'Workspaces hidden. Nothing was deleted.');
+  });
+  wsField.append(el('label',{class:'switch',style:{alignItems:'flex-start'}},multi,
+    el('span',null,el('b',{text:'Separate workspaces'}),el('span',{class:'note',style:{display:'block',marginTop:'2px'},text:'Keep two jobs, or work and personal, in one file. Each has its own tasks, meetings, follow-ups and dashboards.'}))));
+  var wsList=el('div',{class:'wslist'});
+  wsField.append(wsList);
+  function paintWs(){
+    clear(wsList);
+    if(!state.settings.multi)return;
+    state.workspaces.forEach(function(w){
+      wsList.append(el('div',{class:'wsrow'+(w.id===state.activeWs?' on':'')},
+        el('span',{class:'wsdot',style:{background:w.color}}),
+        el('div',{style:{minWidth:'0',flex:'1'}},el('div',{class:'wsname',text:w.name}),el('div',{class:'note',text:w.profile.role||'No role set'})),
+        w.id===state.activeWs?el('span',{class:'wstag',text:'Current'}):textBtn('Switch','',function(){closeModal();switchWorkspace(w.id);}),
+        iconBtn('pencil','Rename workspace',function(){openWorkspaceDialog(w.id);}),
+        iconBtn('trash','Delete workspace',function(){
+          if(!confirm('Delete “'+w.name+'” and everything in it?'))return;
+          if(deleteWorkspace(w.id))paintWs();
+        })));
+    });
+    wsList.append(textBtn('Add workspace','',function(){openWorkspaceDialog(null);},'plus'));
+  }
+  paintWs();
+  body.append(wsField);
+
   body.append(el('div',{class:'divider'}));
   body.append(el('div',{class:'field'},el('span',{text:'Data'}),el('div',{style:{display:'flex',gap:'6px',flexWrap:'wrap'}},
     textBtn('Backup JSON','',exportBackup,'download'),
@@ -3697,7 +3911,7 @@ function openSettings(){
   openModal({title:'Settings and data',body:body,wide:false,foot:footerButtons({onSave:saveBtn,saveLabel:'Done'})});
 }
 function eraseAll(){
-  if(!confirm('Erase every task, meeting, follow-up and dashboard in this browser?\n\nDownload a backup first if you are not sure.'))return;
+  if(!confirm('Erase every task, meeting, follow-up and dashboard in every workspace in this browser?\n\nDownload a backup first if you are not sure.'))return;
   state=blankState();
   state.settings.name=state.settings.name||'';
   save();render();toast('All data erased');
@@ -3711,6 +3925,7 @@ function openHelp(){
     el('p',{style:{marginTop:'8px'}},el('b',{text:'Drag meetings to reschedule.'}),' Move a block to another day or time in the week view, or onto the all-day strip. Drop a task on a day to set its due date, or onto In Progress to start chasing it.'),
     el('p',{style:{marginTop:'8px'}},el('b',{text:'Filters.'}),' The numbers across the top are buttons: Overdue, Due today, This week, Meetings, Chasing and Dashboards. They filter the list and light up when active.'),
     el('p',{style:{marginTop:'8px'}},el('b',{text:'Weekly brief.'}),' Print gives you a clean one-page brief: the week’s meetings and deadlines on the left, priorities, overdue carry-over, chasing and dashboard status on the right.'),
+    el('p',{style:{marginTop:'8px'}},el('b',{text:'Two jobs, one file.'}),' Turn on Separate workspaces in Settings, then use the switcher at the top (or press W). Each workspace has its own tasks, meetings, follow-ups and dashboards; the name and role on the printed brief follow the workspace you are in.'),
     el('p',{style:{marginTop:'8px'}},el('b',{text:'Your data.'}),' Everything is stored in this browser on this computer. Download saves a complete copy — the app and your data in one HTML file — that you can open anywhere. Use Backup JSON for a portable copy.')));
   body.append(el('div',{class:'divider'}));
   body.append(el('div',{class:'note'},el('b',{text:'Getting data out of Outlook'}),el('br'),
@@ -4233,7 +4448,7 @@ function queueToast(){
 var fileHandle=null, fileTimer=null, idbPromise=null;
 
 function payloadJSON(withData){
-  return JSON.stringify({app:APP_ID,version:APP_VERSION,release:RELEASE,saved:nowISO(),data:withData?state:null},null,2);
+  return JSON.stringify({app:APP_ID,version:APP_VERSION,release:RELEASE,saved:nowISO(),data:withData?snapshot():null},null,2);
 }
 function buildStandaloneHTML(withData){
   var clone=document.documentElement.cloneNode(true);
@@ -4488,7 +4703,7 @@ function buildPrintSheet(scope){
       el('div',{class:'ps-logo',text:'CC'}),
       el('div',null,
         el('div',{class:'ps-title',text:'Command Center'}),
-        el('div',{class:'ps-sub',text:(isDay?'Daily brief':'Weekly brief')+' · '+(isDay?fmtDay(start):'Week '+weekNumber(start)+' · '+weekLabel(start))}))),
+        el('div',{class:'ps-sub',text:(isDay?'Daily brief':'Weekly brief')+' · '+(isDay?fmtDay(start):'Week '+weekNumber(start)+' · '+weekLabel(start))+(state.settings.multi?' · '+activeWs().name:'')}))),
     el('div',{class:'ps-right'},
       el('b',{text:state.settings.name||''}),el('br'),
       state.settings.role||'',el('br'),
@@ -4814,7 +5029,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 else init();
 
 /* small debug surface (also handy for power users in the console) */
-window.__CC={state:function(){return state;},render:render,save:save,buildPrintSheet:buildPrintSheet,doPrint:doPrint,parseCapture:parseCapture,parseICS:parseICS,eventsToMeetings:eventsToMeetings,loadExample:loadExample};
+window.__CC={state:function(){return state;},render:render,save:save,activeWs:activeWs,addWorkspace:addWorkspace,switchWorkspace:switchWorkspace,buildPrintSheet:buildPrintSheet,doPrint:doPrint,parseCapture:parseCapture,parseICS:parseICS,eventsToMeetings:eventsToMeetings,loadExample:loadExample};
 
 })();</script>
 </body>
